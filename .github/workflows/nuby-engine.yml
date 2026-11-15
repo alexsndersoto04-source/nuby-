@@ -1,0 +1,311 @@
+name: Nuby Engine
+
+# Motor 3D nativo (carpeta nuby-engine/). Es un proyecto independiente de Ask:
+# este flujo solo se lanza cuando cambia algo del motor, y todos sus pasos se
+# ejecutan dentro de nuby-engine/.
+
+on:
+  push:
+    paths:
+      - 'nuby-engine/**'
+      - '.github/workflows/nuby-engine.yml'
+  pull_request:
+    paths:
+      - 'nuby-engine/**'
+      - '.github/workflows/nuby-engine.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: nuby-engine
+
+jobs:
+  scene-tests:
+    name: Test engine scene core
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Verify deterministic Wayfarer model and animation generation
+        run: |
+          python3 tools/generate_wayfarer_model.py
+          python3 tools/generate_wayfarer_animations.py
+          git diff --exit-code -- app/src/main/assets/characters/wayfarer_skeletal.glb
+
+      - name: Verify deterministic alpha-mask validation asset
+        run: |
+          python3 tools/generate_alpha_mask_sample.py
+          git diff --exit-code -- app/src/main/assets/engine-tests/alpha_mask_card.glb
+
+      - name: Verify deterministic sheen/clearcoat visual fixture
+        run: |
+          python3 tools/generate_sheen_sample.py
+          git diff --exit-code -- app/src/main/assets/engine-tests/sheen_clearcoat_sphere.glb
+
+      - name: Verify deterministic adventure audio assets
+        run: |
+          python3 tools/generate_adventure_audio.py
+          git diff --exit-code -- app/src/main/assets/audio
+
+      - name: Compile and run audio engine tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic -pthread
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/audio_engine.cpp tests/audio_engine_tests.cpp
+          -o /tmp/nuby-audio-tests && /tmp/nuby-audio-tests
+
+      - name: Compile scene tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/scene.cpp tests/scene_tests.cpp
+          -o /tmp/nuby-scene-tests
+
+      - name: Run scene tests
+        run: /tmp/nuby-scene-tests
+
+      - name: Compile and run OBJ asset tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/obj_loader.cpp tests/obj_loader_tests.cpp
+          -o /tmp/nuby-obj-tests
+          && /tmp/nuby-obj-tests
+
+      - name: Compile and run image asset tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/image_loader.cpp app/src/main/cpp/src/png_loader.cpp
+          tests/image_loader_tests.cpp -o /tmp/nuby-image-tests
+          && /tmp/nuby-image-tests
+
+      - name: Compile and run frame timing tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic -pthread
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/frame_timing.cpp
+          tests/frame_timing_tests.cpp
+          -o /tmp/nuby-frame-timing-tests
+          && /tmp/nuby-frame-timing-tests
+
+      - name: Compile and run GPU upload planner tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/gpu_upload_planner.cpp
+          tests/gpu_upload_planner_tests.cpp
+          -o /tmp/nuby-gpu-upload-planner-tests
+          && /tmp/nuby-gpu-upload-planner-tests
+
+      - name: Compile and run Wavefront material tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/mtl_loader.cpp tests/mtl_loader_tests.cpp
+          -o /tmp/nuby-mtl-tests
+          && /tmp/nuby-mtl-tests
+
+      - name: Compile and run scene serialization tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/scene.cpp app/src/main/cpp/src/scene_io.cpp
+          tests/scene_io_tests.cpp -o /tmp/nuby-scene-io-tests
+          && /tmp/nuby-scene-io-tests
+
+      - name: Compile and run sample game tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/scene.cpp app/src/main/cpp/src/sample_game.cpp
+          tests/sample_game_tests.cpp -o /tmp/nuby-sample-game-tests
+          && /tmp/nuby-sample-game-tests
+
+      - name: Compile and run GPU asset memory cache tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/asset_memory_cache.cpp
+          tests/asset_memory_cache_tests.cpp
+          -o /tmp/nuby-asset-memory-cache-tests
+          && /tmp/nuby-asset-memory-cache-tests
+
+      - name: Compile and run asynchronous CPU asset queue tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic -pthread
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/async_asset_task_queue.cpp
+          tests/async_asset_task_queue_tests.cpp
+          -o /tmp/nuby-async-asset-queue-tests
+          && /tmp/nuby-async-asset-queue-tests
+
+      - name: Compile and run asynchronous scene asset loader tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic -pthread
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/scene.cpp
+          app/src/main/cpp/src/async_scene_asset_loader.cpp
+          tests/async_scene_asset_loader_tests.cpp
+          -o /tmp/nuby-async-scene-loader-tests
+          && /tmp/nuby-async-scene-loader-tests
+
+      - name: Compile and run adventure save tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/adventure_save.cpp
+          tests/adventure_save_tests.cpp
+          -o /tmp/nuby-adventure-save-tests
+          && /tmp/nuby-adventure-save-tests
+
+      - name: Compile and run adventure game tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic -pthread
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/scene.cpp app/src/main/cpp/src/scene_io.cpp
+          app/src/main/cpp/src/async_scene_asset_loader.cpp
+          app/src/main/cpp/src/adventure_save.cpp
+          app/src/main/cpp/src/adventure_game.cpp
+          app/src/main/cpp/src/world_streaming.cpp tests/adventure_game_tests.cpp
+          -o /tmp/nuby-adventure-game-tests
+          && /tmp/nuby-adventure-game-tests
+
+      - name: Compile and run directional shadow cascade tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/shadow_cascades.cpp tests/shadow_cascades_tests.cpp
+          -o /tmp/nuby-shadow-tests && /tmp/nuby-shadow-tests
+
+      - name: Compile and run view-frustum culling tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include tests/frustum_tests.cpp
+          -o /tmp/nuby-frustum-tests && /tmp/nuby-frustum-tests
+
+      - name: Compile and run skeletal animation tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/skeletal_animation.cpp
+          tests/skeletal_animation_tests.cpp
+          -o /tmp/nuby-skeletal-animation-tests
+          && /tmp/nuby-skeletal-animation-tests
+
+      - name: Compile and run GLB importer tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/gltf_loader.cpp
+          app/src/main/cpp/src/skeletal_animation.cpp
+          app/src/main/cpp/src/image_loader.cpp app/src/main/cpp/src/png_loader.cpp
+          tests/gltf_loader_tests.cpp
+          -o /tmp/nuby-gltf-tests
+          && /tmp/nuby-gltf-tests
+
+      - name: Compile and run standalone project tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/scene.cpp app/src/main/cpp/src/scene_io.cpp
+          app/src/main/cpp/src/game_project.cpp tests/game_project_tests.cpp
+          -o /tmp/nuby-game-project-tests && /tmp/nuby-game-project-tests
+
+      - name: Compile and run project runtime lifecycle tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/scene.cpp app/src/main/cpp/src/scene_io.cpp
+          app/src/main/cpp/src/game_project.cpp
+          app/src/main/cpp/src/game_project_runtime.cpp
+          tests/game_project_runtime_tests.cpp
+          -o /tmp/nuby-game-project-runtime-tests
+          && /tmp/nuby-game-project-runtime-tests
+
+      - name: Compile and run visual scene editor tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/scene.cpp app/src/main/cpp/src/scene_io.cpp
+          app/src/main/cpp/src/game_project.cpp
+          app/src/main/cpp/src/game_project_runtime.cpp
+          app/src/main/cpp/src/scene_editor.cpp tests/scene_editor_tests.cpp
+          -o /tmp/nuby-scene-editor-tests
+          && /tmp/nuby-scene-editor-tests
+
+      - name: Compile and run world zone manifest tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/world_streaming.cpp
+          app/src/main/cpp/src/world_zone_manifest.cpp
+          tests/world_zone_manifest_tests.cpp
+          -o /tmp/nuby-world-zone-manifest-tests
+          && /tmp/nuby-world-zone-manifest-tests
+
+      - name: Compile and run world streaming tests
+        run: >-
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic
+          -Iapp/src/main/cpp/include
+          app/src/main/cpp/src/world_streaming.cpp tests/world_streaming_tests.cpp
+          -o /tmp/nuby-world-streaming-tests
+          && /tmp/nuby-world-streaming-tests
+
+  build-debug-apk:
+    name: Build native Android APK
+    needs: scene-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4.0.4
+
+      - name: Install Android build components
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.9'
+
+      - name: Assemble debug APK
+        run: |
+          set +e
+          gradle --no-daemon --stacktrace :app:assembleDebug 2>&1 | tee /tmp/nuby-gradle.log
+          result=${PIPESTATUS[0]}
+          if [ "$result" -ne 0 ]; then
+            diagnostics=$(grep -Ei 'error:|fatal error:|undefined reference|ninja:|failed|no such file|not declared|cannot convert|no matching function|does not name|has no member|invalid' /tmp/nuby-gradle.log | tail -n 25 || true)
+            if [ -z "$diagnostics" ]; then
+              diagnostics=$(tail -n 20 /tmp/nuby-gradle.log)
+            fi
+            while IFS= read -r line; do
+              safe=${line//'%'/'%25'}
+              safe=${safe//$'\r'/'%0D'}
+              echo "::error file=.github/workflows/nuby-engine.yml,line=1::$safe"
+            done <<< "$diagnostics"
+            exit "$result"
+          fi
+
+      - name: Publish APK artifact
+        if: >-
+          github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'push' && contains(github.event.head_commit.message, '[apk-milestone]'))
+        uses: actions/upload-artifact@v6
+        with:
+          name: nuby-engine-debug-apk
+          path: nuby-engine/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

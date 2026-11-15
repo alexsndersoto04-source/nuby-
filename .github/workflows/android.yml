@@ -6,6 +6,11 @@ name: Compilar APK
 on:
   push:
     branches: ['**']
+    # El motor 3D (nuby-engine/) es un proyecto aparte con su propio flujo:
+    # sus cambios no recompilan Ask.
+    paths-ignore:
+      - 'nuby-engine/**'
+      - '.github/workflows/nuby-engine.yml'
   workflow_dispatch:
 
 permissions:

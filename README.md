@@ -61,6 +61,10 @@ El cerebro se alimenta por lotes de Wikipedia en español y libros clásicos (`-
 └── README.md                   # Este archivo
 ```
 
+## Otro proyecto en este repositorio: Nuby Engine
+
+La carpeta [`nuby-engine/`](nuby-engine/) contiene **Nuby Engine**, un motor 3D nativo para Android (C++/OpenGL ES 3). Es un proyecto independiente: no comparte código, compilación ni pruebas con Ask. Tiene su propio [`README`](nuby-engine/README.md) y su propio flujo de GitHub Actions (`Nuby Engine`), que solo se lanza cuando cambia algo dentro de esa carpeta.
+
 ## Compilación
 
 El APK se compila automáticamente en GitHub Actions en cada push a `arena/886cbd4f-nuby`. El artefacto se sube como `Ask-APK` (`Ask.apk`).
